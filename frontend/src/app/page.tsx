@@ -22,7 +22,26 @@ export default function Home() {
     const match = repoUrl.match(urlPattern);
     if (match) {
       const user = match[1];
-      const repo = match[2];
+      let repo = match[2];
+
+      if (repo.endsWith(".git")) {
+        repo = repo.slice(0, -4);
+      }
+
+      const normalizedUser = user.toLowerCase();
+      const normalizedRepo = repo.toLowerCase();
+
+      const exists = reviewedRepos.some(
+        (r) =>
+          r.user.toLowerCase() === normalizedUser &&
+          r.repo.toLowerCase() === normalizedRepo
+      );
+
+      if (exists) {
+        alert("Esse repositório já foi analisado.");
+        return;
+      }
+
       const grade = Math.floor(Math.random() * 101); // Nota aleatória entre 0 e 100
       setReviewedRepos((prev) => [...prev, { user, repo, grade }]);
       setRepoUrl("");
