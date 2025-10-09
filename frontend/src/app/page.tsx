@@ -26,9 +26,9 @@ export default function Home() {
       const grade = Math.floor(Math.random() * 101); // Nota aleatória entre 0 e 100
       setReviewedRepos((prev) => [...prev, { user, repo, grade }]);
       setRepoUrl("");
-
-      try {
-        const res = 
+    } else {
+      alert("URL inválida. Certifique-se de que é um repositório GitHub.");
+    }
   };
 
   return (
