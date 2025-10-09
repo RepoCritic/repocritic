@@ -22,8 +22,28 @@ export default function Home() {
       /^https:\/\/github\.com\/([\w-]+)\/([\w.-]+)(?:\.git)?(?:\/.*)?$/;
     const match = repoUrl.match(urlPattern);
     if (match) {
+
       const owner = match[1];
-      const repo = match[2];
+      let repo = match[2];
+
+      if (repo.endsWith(".git")) {
+        repo = repo.slice(0, -4);
+      }
+
+      const normalizedOwner = owner.toLowerCase();
+      const normalizedRepo = repo.toLowerCase();
+
+      const exists = reviewedRepos.some(
+        (r) =>
+          r.owner.toLowerCase() === normalizedOwner &&
+          r.repo.toLowerCase() === normalizedRepo
+      );
+
+      if (exists) {
+        alert("Esse repositório já foi analisado.");
+        return;
+      }
+
       const grade = Math.floor(Math.random() * 101); // Nota aleatória entre 0 e 100
       const res = await fetch("/api/test-repo", {
         method: "POST",
