@@ -13,27 +13,29 @@ const octokit = new Octokit({
 
 export default function Home() {
   const [repoUrl, setRepoUrl] = useState("");
-  type ReviewedRepo = { user: string; repo: string; grade: number };
+  type ReviewedRepo = { owner: string; repo: string; grade: number };
   const [reviewedRepos, setReviewedRepos] = useState<ReviewedRepo[]>([]);
+  const [result, setResult] = useState<any>(null);
 
   const handleAnalyze = async () => {
     const urlPattern =
       /^https:\/\/github\.com\/([\w-]+)\/([\w.-]+)(?:\.git)?(?:\/.*)?$/;
     const match = repoUrl.match(urlPattern);
     if (match) {
-      const user = match[1];
+
+      const owner = match[1];
       let repo = match[2];
 
       if (repo.endsWith(".git")) {
         repo = repo.slice(0, -4);
       }
 
-      const normalizedUser = user.toLowerCase();
+      const normalizedOwner = owner.toLowerCase();
       const normalizedRepo = repo.toLowerCase();
 
       const exists = reviewedRepos.some(
         (r) =>
-          r.user.toLowerCase() === normalizedUser &&
+          r.owner.toLowerCase() === normalizedOwner &&
           r.repo.toLowerCase() === normalizedRepo
       );
 
@@ -43,7 +45,14 @@ export default function Home() {
       }
 
       const grade = Math.floor(Math.random() * 101); // Nota aleatória entre 0 e 100
-      setReviewedRepos((prev) => [...prev, { user, repo, grade }]);
+      const res = await fetch("/api/test-repo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ owner, repo }),
+      });
+      const data = await res.json();
+      setResult(data);
+      setReviewedRepos((prev) => [...prev, { owner, repo, grade }]);
       setRepoUrl("");
     } else {
       alert("URL inválida. Certifique-se de que é um repositório GitHub.");
@@ -94,6 +103,14 @@ export default function Home() {
               essas informações para melhorar a qualidade do seu código!
             </p>
           </div>
+          {result && (
+            <div className="mt-4 p-4 bg-slate-700 rounded w-full">
+              <h3 className="text-lg font-bold mb-2">Resultado da Análise:</h3>
+              <pre className="max-h-64 overflow-auto text-sm">
+                {JSON.stringify(result, null, 2)}
+              </pre>
+            </div>
+      )}
         </div>
       </div>
       <div className="flex flex-col md:row-span-2 md:min-w-sm bg-slate-900 p-4 rounded-lg mt-4 md:mt-0 md:[grid-area:rank]">
@@ -101,13 +118,13 @@ export default function Home() {
         {reviewedRepos.length === 0 && (
           <p className="text-slate-400">Nenhum repositório analisado ainda.</p>
         )}
-        {reviewedRepos.map(({ user, repo, grade }) => (
+        {reviewedRepos.map(({ owner, repo, grade }) => (
           <div
-            key={`${user}/${repo}`}
+            key={`${owner}/${repo}`}
             className="flex justify-between items-center bg-slate-800 p-3 rounded hover:bg-slate-700"
           >
             <span>
-              {user}/{repo}
+              {owner}/{repo}
             </span>
             <span
               className={`font-bold ${
