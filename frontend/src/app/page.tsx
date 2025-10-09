@@ -15,9 +15,6 @@ export default function Home() {
   const [repoUrl, setRepoUrl] = useState("");
   type ReviewedRepo = { user: string; repo: string; grade: number };
   const [reviewedRepos, setReviewedRepos] = useState<ReviewedRepo[]>([]);
-  const [commits, setCommits] = useState<{ message: string; author: string }[]>(
-    []
-  );
 
   const handleAnalyze = async () => {
     const urlPattern =
@@ -31,21 +28,7 @@ export default function Home() {
       setRepoUrl("");
 
       try {
-        const res = await fetch(`/api/test-commits?owner=${user}&repo=${repo}`);
-        const data = await res.json();
-        if (res.ok) {
-          setCommits(data.commits);
-          console.log("Commits:", data.commits);
-        } else {
-          alert(data.error || "Erro ao buscar commits");
-        }
-      } catch (error) {
-        console.error("Erro na requisição:", error);
-        alert("Erro na requisição");
-      }
-    } else {
-      alert("Por favor, insira uma URL de repositório GitHub válida.");
-    }
+        const res = 
   };
 
   return (
