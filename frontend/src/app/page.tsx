@@ -45,13 +45,20 @@ export default function Home() {
       }
 
       const grade = Math.floor(Math.random() * 101); // Nota aleatória entre 0 e 100
-      const res = await fetch("/api/test-repo", {
+      // const res = await fetch("/api/test-repo", {
+      //   method: "POST",
+      //   headers: { "Content-Type": "application/json" },
+      //   body: JSON.stringify({ owner, repo }),
+      // });
+      console.log(repoUrl);
+      const res = await fetch("/api/analyse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ owner, repo }),
-      });
+        body: JSON.stringify({ link: repoUrl }),
+      })
       const data = await res.json();
       setResult(data);
+      console.log(data);
       setReviewedRepos((prev) => [...prev, { owner, repo, grade }]);
       setRepoUrl("");
     } else {
