@@ -1,15 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect, EffectCallback } from "react";
 import {
   Link as IconLink,
   MessageSquareQuote as IconLogo,
   Bot as IconBot,
 } from "lucide-react";
-import { Octokit } from "octokit";
-
-const octokit = new Octokit({
-  auth: process.env.GITHUB_PERSONAL_ACCESS_TOKEN,
-});
+import { readReports, type Report } from "@/lib/report-manager";
 
 export default function Home() {
   const [repoUrl, setRepoUrl] = useState("");
@@ -17,12 +13,25 @@ export default function Home() {
   const [reviewedRepos, setReviewedRepos] = useState<ReviewedRepo[]>([]);
   const [result, setResult] = useState<any>(null);
 
+  useEffect(() => {
+    async function fetchReports() {
+      const reports = await readReports();
+      const repos = reports.map((r) => ({
+        id: r.id,
+        owner: r.owner,
+        repo: r.repo,
+        grade: Math.floor(Math.random() * 101), // Nota aleatória entre 0 e 100
+      }));
+      setReviewedRepos(repos);
+    }
+    fetchReports();
+  }, [] as unknown as EffectCallback);
+
   const handleAnalyze = async () => {
     const urlPattern =
       /^https:\/\/github\.com\/([\w-]+)\/([\w.-]+)(?:\.git)?(?:\/.*)?$/;
     const match = repoUrl.match(urlPattern);
     if (match) {
-
       const owner = match[1];
       let repo = match[2];
 
@@ -32,6 +41,7 @@ export default function Home() {
 
       const normalizedOwner = owner.toLowerCase();
       const normalizedRepo = repo.toLowerCase();
+      const id = `${normalizedOwner}-${normalizedRepo}`;
 
       const exists = reviewedRepos.some(
         (r) =>
@@ -44,22 +54,17 @@ export default function Home() {
         return;
       }
 
-      const grade = Math.floor(Math.random() * 101); // Nota aleatória entre 0 e 100
-      // const res = await fetch("/api/test-repo", {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify({ owner, repo }),
-      // });
+      const grade = Math.floor(Math.random() * 101);
       console.log(repoUrl);
       const res = await fetch("/api/analyse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ link: repoUrl }),
-      })
+      });
       const data = await res.json();
       setResult(data);
       console.log(data);
-      setReviewedRepos((prev) => [...prev, { owner, repo, grade }]);
+      setReviewedRepos((prev) => [...prev, { id, owner, repo, grade }]);
       setRepoUrl("");
     } else {
       alert("URL inválida. Certifique-se de que é um repositório GitHub.");
@@ -117,7 +122,7 @@ export default function Home() {
                 {JSON.stringify(result, null, 2)}
               </pre>
             </div>
-      )}
+          )}
         </div>
       </div>
       <div className="flex flex-col md:row-span-2 md:min-w-sm bg-slate-900 p-4 rounded-lg mt-4 md:mt-0 md:[grid-area:rank]">
@@ -125,9 +130,9 @@ export default function Home() {
         {reviewedRepos.length === 0 && (
           <p className="text-slate-400">Nenhum repositório analisado ainda.</p>
         )}
-        {reviewedRepos.map(({ owner, repo, grade }) => (
+        {reviewedRepos.map(({ id, owner, repo, grade }) => (
           <div
-            key={`${owner}/${repo}`}
+            key={id}
             className="flex justify-between items-center bg-slate-800 p-3 rounded hover:bg-slate-700"
           >
             <span>
