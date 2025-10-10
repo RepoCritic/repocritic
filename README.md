@@ -93,3 +93,48 @@ Clone o repositório:
 
 ```bash
 git clone https://github.com/RepoCritic/repocritic.git
+```
+
+Navegue para a pasta do projeto e instale todas as dependências:
+
+cd repocritic
+npm install
+
+🔐 Configuração do Ambiente
+
+Crie um ficheiro chamado .env.local na raiz do projeto e adicione as suas chaves secretas:
+
+# Sua chave da API do Google Gemini
+GEMINI_API_KEY="AIz..."
+
+# Seu Token de Acesso Pessoal do GitHub (com permissão `public_repo`)
+GITHUB_PERSONAL_ACCESS_TOKEN="github_pat_..."
+
+💻 Como Usar
+
+Inicie o servidor de desenvolvimento:
+
+npm run dev
+
+
+Abra http://localhost:3000
+ no navegador.
+Cole a URL de um repositório público do GitHub e clique em "Analisar".
+
+📁 Estrutura do Projeto
+/src
+├── app/
+│   ├── api/
+│   │   ├── get-reports/     # Rota para obter o histórico de relatórios
+│   │   │   └── route.ts
+│   │   ├── start-analyse/   # Rota para iniciar uma nova análise
+│   │   │   └── route.ts
+│   │   └── status/
+│   │       └── [reportId]/  # Rota dinâmica para verificar o status
+│   │           └── route.ts
+│   ├── globals.css
+│   ├── layout.tsx           # Layout principal da aplicação
+│   └── page.tsx             # Página principal (interface do utilizador)
+└── lib/
+    ├── analysis-worker.ts   # Lógica pesada da análise (corre em segundo plano)
+    └── report-manager.ts    # Funções para ler e escrever no reports.json
