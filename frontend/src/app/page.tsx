@@ -7,26 +7,225 @@ import {
   Bot as IconBot,
   LoaderCircle,
   AlertTriangle,
+  Copy as IconCopy,
 } from "lucide-react";
 import type { Report } from "@/lib/report-manager";
 
-// ... (O componente ReportDisplay continua o mesmo)
-const ReportDisplay = ({ report }: { report: Report }) => {
-    let parsedContent: any = null;
-    try {
-        if(report.reportContent) parsedContent = JSON.parse(report.reportContent);
-    } catch (e) {
-        return <pre className="whitespace-pre-wrap text-sm text-red-400">{report.reportContent}</pre>;
+function jsonToMarkdown(data: any): string {
+  if (!data) return "";
+
+  const markdown = [];
+
+  // Seção de Resumo Geral
+  markdown.push(`# Relatório de Análise`);
+  markdown.push(`## Pontuação Geral: ${data.overall_score}`);
+  markdown.push(`**Status:** ${data.pass ? '✅ Aprovado' : '❌ Reprovado'}`);
+
+  // Conclusão
+  markdown.push(`### 📄 Conclusão`);
+  markdown.push(data.conclusao);
+  markdown.push(`\n`);
+
+  // Destaques (Highlights)
+  if (data.highlights && data.highlights.length > 0) {
+    markdown.push(`### ✨ Destaques`);
+    data.highlights.forEach((highlight: string) => {
+      markdown.push(`- ${highlight}`);
+    });
+    markdown.push(`\n`);
+  }
+
+  // Pontos de Melhoria (Issues)
+  if (data.issues && data.issues.length > 0) {
+    markdown.push(`### ⚠️ Pontos de Melhoria`);
+    data.issues.forEach((issue: string) => {
+      markdown.push(`- ${issue}`);
+    });
+    markdown.push(`\n`);
+  }
+
+  // Função auxiliar para processar seções detalhadas (Engenharia e IA)
+  const processSection = (title: string, sectionData: any) => {
+    markdown.push(`## ${title}`);
+    for (const key in sectionData) {
+      const item = sectionData[key];
+      // Transforma "adequacao_funcional" em "Adequação Funcional"
+      const formattedKey = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+      
+      markdown.push(`### ${formattedKey}`);
+      markdown.push(`**Nota:** ${item.nota}/10`);
+      markdown.push(`**Explicação:** ${item.explicacao}`);
+      markdown.push(`\n`);
     }
-    if (!parsedContent) return <p className="text-slate-400">Este relatório ainda não possui conteúdo.</p>;
-    return (
-        <div className="h-full overflow-auto">
-            <h2 className="text-2xl font-bold mb-4">Relatório de Análise: {report.owner}/{report.repo}</h2>
-            <pre className="text-sm bg-slate-800 p-4 rounded-lg">
-                {JSON.stringify(parsedContent, null, 2)}
-            </pre>
+  };
+
+  // Processa as seções de Engenharia e IA
+  if (data.engineering) {
+    processSection("Análise de Engenharia de Software", data.engineering);
+  }
+  if (data.ia) {
+    processSection("Análise de Inteligência Artificial", data.ia);
+  }
+
+  return markdown.join('\n');
+}
+
+const ReportDisplay = ({ report }: { report: Report }) => {
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied'>('idle');
+
+  let parsedContent: any = null;
+  try {
+    if (report.reportContent) parsedContent = JSON.parse(report.reportContent);
+  } catch (e) {
+    return <pre className="whitespace-pre-wrap text-sm text-red-400">{report.reportContent}</pre>;
+  }
+
+  if (!parsedContent) {
+    return <p className="text-slate-400">Este relatório ainda não possui conteúdo.</p>;
+  }
+
+  // Gera o markdown que você já usa (opcional) para copiar
+  const markdownContent = jsonToMarkdown(parsedContent);
+
+  const handleCopyMarkdown = () => {
+    navigator.clipboard.writeText(markdownContent).then(() => {
+      setCopyStatus('copied');
+      setTimeout(() => setCopyStatus('idle'), 2000);
+    }).catch(err => {
+      console.error("Falha ao copiar Markdown: ", err);
+    });
+  };
+
+  const getGradeColor = (grade: number | null | undefined) => {
+    if (grade == null || isNaN(grade)) return "text-slate-400";
+    const normalized = grade / (grade > 10 ? 100 : 10); // adapta 0–10 ou 0–100
+    if (normalized > 0.75) return "text-green-400";
+    if (normalized > 0.4) return "text-yellow-400";
+    return "text-red-400";
+  };
+
+  // Helper para formatar chaves (adequacao_funcional -> Adequação Funcional)
+  const formatKey = (key: string) =>
+    key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+
+  return (
+    <div className="h-full overflow-auto">
+      <h2 className="text-2xl font-bold mb-4">
+        Relatório de Análise: {report.owner}/{report.repo}
+      </h2>
+
+      <div className="relative mb-4">
+        <button
+          onClick={handleCopyMarkdown}
+          className="absolute top-2 right-2 flex items-center gap-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold px-3 py-1.5 rounded-md transition-colors z-10"
+        >
+          <IconCopy size={14} />
+          {copyStatus === "idle" ? "Copiar Markdown" : "Copiado!"}
+        </button>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-slate-800 p-4 rounded-lg shadow-sm">
+            <h3 className="text-xl font-semibold mb-2">Relatório de Análise</h3>
+
+            <p className="text-sm text-slate-300 mb-1">
+              <strong>Pontuação Geral:</strong>{" "}
+              <span className={`font-bold ${getGradeColor(parsedContent.overall_score)}`}>
+                {parsedContent.overall_score ?? "—"}
+              </span>
+            </p>
+
+            <p className="text-sm text-slate-300 mb-3">
+              <strong>Status:</strong>{" "}
+              <span className="font-medium">
+                {parsedContent.pass ? "✅ Aprovado" : "❌ Reprovado"}
+              </span>
+            </p>
+
+            <h4 className="text-md font-semibold mt-2 mb-1">📄 Conclusão</h4>
+            <p className="text-slate-300 leading-6 break-words">
+              {parsedContent.conclusao ?? "—"}
+            </p>
+          </div>
+
+          <div className="bg-slate-800 p-4 rounded-lg shadow-sm">
+            {Array.isArray(parsedContent.highlights) && parsedContent.highlights.length > 0 ? (
+              <>
+                <h3 className="text-lg font-semibold mb-2">✨ Destaques</h3>
+                <ul className="list-disc pl-5 text-slate-300">
+                  {parsedContent.highlights.map((h: string, i: number) => (
+                    <li key={i} className="mb-1 leading-6">{h}</li>
+                  ))}
+                </ul>
+              </>
+            ) : Array.isArray(parsedContent.issues) && parsedContent.issues.length > 0 ? (
+              <>
+                <h3 className="text-lg font-semibold mb-2">⚠️ Pontos de Melhoria</h3>
+                <ul className="list-disc pl-5 text-slate-300">
+                  {parsedContent.issues.map((it: string, i: number) => (
+                    <li key={i} className="mb-1 leading-6">{it}</li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="text-slate-400">Sem destaques ou pontos de melhoria listados.</p>
+            )}
+          </div>
+
+          <div className="bg-slate-800 p-4 rounded-lg shadow-sm">
+            <h3 className="text-lg font-semibold mb-3">Análise de Engenharia de Software</h3>
+            {parsedContent.engineering && Object.keys(parsedContent.engineering).length > 0 ? (
+              <div className="flex flex-col gap-3">
+                {Object.entries(parsedContent.engineering).map(([key, item]: any) => (
+                  <div key={key} className="bg-slate-900 p-3 rounded">
+                    <div className="flex items-baseline justify-between">
+                      <h4 className="font-semibold text-slate-100">{formatKey(key)}</h4>
+                      <span className="text-sm text-slate-300">
+                        Nota:{" "}
+                        <strong className={getGradeColor(item?.nota)}>
+                          {item?.nota ?? "—"}/10
+                        </strong>
+                      </span>
+                    </div>
+                    <p className="text-slate-300 mt-2 leading-6">
+                      {item?.explicacao ?? "Sem explicação."}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-slate-400">Nenhuma análise de engenharia disponível.</p>
+            )}
+          </div>
+
+          <div className="bg-slate-800 p-4 rounded-lg shadow-sm">
+            <h3 className="text-lg font-semibold mb-3">Análise de Inteligência Artificial</h3>
+            {parsedContent.ia && Object.keys(parsedContent.ia).length > 0 ? (
+              <div className="flex flex-col gap-3">
+                {Object.entries(parsedContent.ia).map(([key, item]: any) => (
+                  <div key={key} className="bg-slate-900 p-3 rounded">
+                    <div className="flex items-baseline justify-between">
+                      <h4 className="font-semibold text-slate-100">{formatKey(key)}</h4>
+                      <span className="text-sm text-slate-300">
+                        Nota:{" "}
+                        <strong className={getGradeColor(item?.nota)}>
+                          {item?.nota ?? "—"}/10
+                        </strong>
+                      </span>
+                    </div>
+                    <p className="text-slate-300 mt-2 leading-6">
+                      {item?.explicacao ?? "Sem explicação."}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-slate-400">Nenhuma análise de IA disponível.</p>
+            )}
+          </div>
         </div>
-    );
+      </div>
+    </div>
+  );
 };
 
 export default function Home() {
@@ -119,20 +318,52 @@ export default function Home() {
   };
 
   const handleAnalyze = async () => {
+    setError("");
     if (!repoUrl) {
       setError("Por favor, insira a URL de um repositório.");
       return;
     }
+
+    const urlPattern = /^https:\/\/github\.com\/([\w-]+)\/([\w.-]+)(?:\.git)?(?:\/.*)?$/;
+    const match = repoUrl.match(urlPattern);
+
+    if (!match) {
+        setError("URL inválida. Por favor, insira uma URL válida do GitHub.");
+        return;
+    }
+
+    const owner = match[1];
+    const repo = match[2].replace(/\.git$/, ''); // Remove .git do nome do repositório
+
+    const cleanRepoUrl = `https://github.com/${owner}/${repo}`;
+
+    const normalizedOwner = owner.toLowerCase();
+    const normalizedRepo = repo.toLowerCase();
+    const exists = reviewedRepos.some(
+        (r) => {
+            const existingRepo = r.repo.toLowerCase().endsWith('.git') 
+                ? r.repo.toLowerCase().slice(0, -4) 
+                : r.repo.toLowerCase();
+            return r.owner.toLowerCase() === normalizedOwner &&
+                   existingRepo === normalizedRepo;
+        }
+    );
+
+    if (exists) {
+        setError("Esse repositório já foi analisado.");
+        return;
+    }
+    
     setIsLoading(true);
     setStatusMessage("A iniciar análise...");
-    setError("");
     setSelectedReport(null);
+    setError("");
 
     try {
       const startRes = await fetch("/api/start-analyse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ link: repoUrl }),
+        body: JSON.stringify({ link: cleanRepoUrl }),
       });
       const startData = await startRes.json();
       if (!startRes.ok) throw new Error(startData.erro || "Falha ao iniciar a análise");
