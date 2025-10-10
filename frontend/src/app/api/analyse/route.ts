@@ -7,8 +7,10 @@ import simpleGit from 'simple-git'; // Para clonar o repositório do GitHub
 // Importando a biblioteca do Google Gemini
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
+// Importando nossas funções de serialização e a interface do novo arquivo
+import { readReports, writeReports, type Report } from '@/lib/report-manager';
+
 // --- Configuração da API do Gemini ---
-// Pega a chave da API do arquivo .env.local para mais segurança
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 if (!GEMINI_API_KEY) {
   throw new Error('A chave da API do Gemini não foi encontrada. Verifique o arquivo .env.local');
@@ -16,23 +18,19 @@ if (!GEMINI_API_KEY) {
 const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
 
 // --- Função Auxiliar para Ler Arquivos ---
-// Esta é a versão TypeScript da sua função 'ler_arquivos_repositorio'
 async function lerArquivosRepositorio(diretorioBase: string): Promise<string> {
   let conteudoAgregado = '';
   const extensoesPermitidas = ['.py', '.js', '.ts', '.tsx', '.java', '.cs', '.go', '.md', 'Dockerfile', 'package.json', 'pom.xml'];
 
-  // Função recursiva para "caminhar" pelos diretórios
   async function caminhar(diretorioAtual: string) {
     const arquivos = await fs.readdir(diretorioAtual, { withFileTypes: true });
 
     for (const arquivo of arquivos) {
       const caminhoCompleto = path.join(diretorioAtual, arquivo.name);
 
-      // Ignora pastas desnecessárias
       if (arquivo.isDirectory() && arquivo.name !== '.git' && arquivo.name !== 'node_modules') {
         await caminhar(caminhoCompleto);
       } 
-      // Verifica se a extensão do arquivo é permitida
       else if (extensoesPermitidas.some(ext => arquivo.name.endsWith(ext))) {
         try {
           const caminhoRelativo = path.relative(diretorioBase, caminhoCompleto);
@@ -51,10 +49,10 @@ async function lerArquivosRepositorio(diretorioBase: string): Promise<string> {
 
 
 // --- Rota da API ---
-// Esta função é executada quando uma requisição POST chega em /api/analisar
 export async function POST(request: NextRequest) {
+  const repoPath = path.join(process.cwd(), 'repo_temp'); // Define o caminho aqui para ser acessível no catch
+
   try {
-    // 1. Receber o link do corpo da requisição
     const body = await request.json();
     const { link } = body;
 
@@ -62,22 +60,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ erro: 'O link do repositório é obrigatório' }, { status: 400 });
     }
 
-    const repoPath = path.join(process.cwd(), 'repo_temp'); // Cria um caminho seguro para a pasta temporária
+    // Extrai 'owner' e 'repo' do link para usar no relatório
+    const urlParts = new URL(link).pathname.split('/').filter(p => p);
+    if (urlParts.length < 2) {
+      return NextResponse.json({ erro: 'URL do repositório inválida' }, { status: 400 });
+    }
+    const [owner, repo] = urlParts;
 
-    // 2. Limpar o diretório temporário se ele já existir
     await fs.rm(repoPath, { recursive: true, force: true });
     console.log(`Clonando repositório de: ${link}`);
 
-    // 3. Clonar o repositório
     const git = simpleGit();
     await git.clone(link, repoPath, { '--depth': '1' });
 
-    // 4. Ler o conteúdo dos arquivos
     console.log('Lendo arquivos do repositório...');
     const conteudoCodigo = await lerArquivosRepositorio(repoPath);
 
-    // 5. Montar o prompt para o Gemini
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-2 .5-flash' });
     const prompt = `
       ${conteudoCodigo.substring(0, 15000)} // Limita o tamanho para a API
       Instruções: Instruções para o Modelo de Avaliação de Código
@@ -94,10 +93,8 @@ export async function POST(request: NextRequest) {
       
       A avaliação será feita em uma escala de 0 a 100 pontos, dividida em dois eixos principais. Se o projeto não utilizar IA, o segundo eixo será pontuado com zero.
       
-
       1. Qualidade de Engenharia de Software (Pontuação: 0-50)
       
-
       Adequação Funcional: Analise o README.md e a estrutura do projeto para verificar a coerência entre o que foi proposto e o que foi implementado.
       
       Manutenibilidade: Avalie a clareza do código, o uso de comentários, a padronização e a complexidade.
@@ -107,10 +104,8 @@ export async function POST(request: NextRequest) {
       Usabilidade (Clareza): Analise a qualidade e a completude da documentação (principalmente o README.md).
       
       Desempenho: Avalie a velocidade de execução e o consumo de recursos.
-
       
       2. Qualidade de Aplicação de IA (Pontuação: 0-50)
-      
       
       Origem e Tratamento de Dados: Analise como a IA é alimentada (fonte de dados, pré-processamento).
       
@@ -125,33 +120,41 @@ export async function POST(request: NextRequest) {
       Formato do Relatório:
       
       O relatório final deve ser formatado em Markdown, de forma clara e direta.
-      
       Comece com um cabeçalho que identifica o projeto e a URL do repositório.
-      
       Apresente a pontuação de cada um dos dois eixos de avaliação, detalhando a pontuação de cada subitem e fornecendo uma breve análise.
-      
       Conclua com a Nota Final e um Parecer geral, que resume os pontos fortes e as oportunidades de melhoria.
-      
       O relatório não deve conter rankings. Cada análise é individual.
     `;
 
-    // 6. Chamar a API do Gemini
     console.log('Gerando relatório com o Gemini...');
     const result = await model.generateContent(prompt);
     const response = result.response;
-    const text = response.text();
+    const reportText = response.text();
 
-    // 7. Limpar o repositório clonado
+    // --- LÓGICA PARA SALVAR O RELATÓRIO USANDO OS MÉTODOS IMPORTADOS ---
+    console.log('Salvando relatório no arquivo reports.json...');
+    const allReports = await readReports();
+    const newReport: Report = {
+      id: `${owner}-${repo}-${Date.now()}`,
+      owner,
+      repo,
+      analyzedAt: new Date().toISOString(),
+      reportContent: reportText,
+    };
+    allReports.push(newReport);
+    await writeReports(allReports);
+    console.log('Relatório salvo com sucesso!');
+    // --- FIM DA LÓGICA DE SALVAMENTO ---
+
     await fs.rm(repoPath, { recursive: true, force: true });
 
-    // 8. Retornar o relatório
-    return NextResponse.json({ relatorio: text });
+    return NextResponse.json({ relatorio: reportText });
 
   } catch (error: any) {
     console.error('Ocorreu um erro:', error);
-    // Limpa a pasta temporária em caso de erro também
-    const repoPath = path.join(process.cwd(), 'repo_temp');
+    // Garante a limpeza da pasta temporária em caso de erro
     await fs.rm(repoPath, { recursive: true, force: true });
     return NextResponse.json({ erro: `Não foi possível analisar o repositório. Detalhes: ${error.message}` }, { status: 500 });
   }
 }
+
