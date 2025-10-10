@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "id": "decce90f-23dc-4681-8b53-1bb1a0a1b559",
+    "owner": "GabrielPassosSDS",
+    "repo": "GabrielPassosSDS",
+    "link": "https://github.com/GabrielPassosSDS/GabrielPassosSDS",
+    "status": "completed",
+    "statusMessage": "Análise concluída!",
+    "reportContent": "{\n  \"overall_score\": 52,\n  \"pass\": true,\n  \"engineering\": {\n    \"adequacao_funcional\": {\n      \"nota\": 9,\n      \"explicacao\": \"O README cumpre seu objetivo de apresentar o perfil do desenvolvedor de forma clara e organizada, com informações relevantes sobre estudos e contatos.\"\n    },\n    \"manutenibilidade\": {\n      \"nota\": 8,\n      \"explicacao\": \"A estrutura do README é simples e fácil de entender, o que facilita futuras atualizações de informações pessoais ou de projetos.\"\n    },\n    \"confiabilidade\": {\n      \"nota\": 0,\n      \"explicacao\": \"Não há componentes de código ou funcionalidade que exijam testes ou tratamento de erros para avaliar a confiabilidade neste arquivo.\"\n    },\n    \"usabilidade\": {\n      \"nota\": 9,\n      \"explicacao\": \"O conteúdo é bem organizado e fácil de consumir, com informações diretas e um link externo relevante, promovendo boa usabilidade.\"\n    },\n    \"desempenho\": {\n      \"nota\": 0,\n      \"explicacao\": \"Não há código executável ou operações que exijam avaliação de desempenho neste tipo de arquivo estático.\"\n    }\n  },\n  \"ia\": {\n    \"origem_dados\": {\n      \"nota\": 0,\n      \"explicacao\": \"O arquivo analisado não apresenta aplicação de inteligência artificial.\"\n    },\n    \"tecnicas_aplicadas\": {\n      \"nota\": 0,\n      \"explicacao\": \"O arquivo analisado não apresenta aplicação de inteligência artificial.\"\n    },\n    \"estrategia_validacao\": {\n      \"nota\": 0,\n      \"explicacao\": \"O arquivo analisado não apresenta aplicação de inteligência artificial.\"\n    },\n    \"metricas_custo\": {\n      \"nota\": 0,\n      \"explicacao\": \"O arquivo analisado não apresenta aplicação de inteligência artificial.\"\n    },\n    \"seguranca_governanca\": {\n      \"nota\": 0,\n      \"explicacao\": \"O arquivo analisado não apresenta aplicação de inteligência artificial.\"\n    }\n  },\n  \"highlights\": [\n    \"O README é informativo e bem-estruturado, servindo como uma excelente introdução pessoal.\",\n    \"Apresenta de forma clara os estudos e as tecnologias em desenvolvimento.\",\n    \"Fornece informações de contato diretas e acessíveis.\"\n  ],\n  \"issues\": [],\n  \"conclusao\": \"Este README funciona como um perfil pessoal eficaz e bem organizado. Embora as categorias de confiabilidade e desempenho não sejam aplicáveis para um arquivo puramente descritivo, as informações presentes são claras e bem apresentadas, cumprindo seu propósito.\"\n}",
+    "createdAt": "2025-10-10T11:45:40.102Z",
+    "analyzedAt": "2025-10-10T11:45:57.459Z"
+  }
+]
