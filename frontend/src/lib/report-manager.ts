@@ -1,44 +1,71 @@
-import fs from 'fs/promises'; // Módulo 'fs' para interagir com arquivos
-import path from 'path'; // Módulo 'path' para manipular caminhos
+import fs from 'fs/promises';
+import path from 'path';
 
-// Define o caminho para o nosso "banco de dados" JSON
-const REPORTS_FILE_PATH = path.join(process.cwd(), 'reports.json');
-
-// --- Estrutura de Dados para o Relatório ---
-// Usamos 'export' para que outros arquivos possam importar esta interface
+// --- Estrutura de Dados ---
+// Define a "planta" de um objeto de relatório
 export interface Report {
   id: string;
   owner: string;
   repo: string;
-  analyzedAt: string; // Data no formato ISO
-  reportContent: string;
+  link: string;
+  status: 'pending' | 'cloning' | 'reading' | 'analyzing' | 'completed' | 'failed';
+  statusMessage: string;
+  reportContent: string | null;
+  createdAt: string;
+  analyzedAt: string | null;
 }
 
-// --- Funções de Serialização e Desserialização ---
+const REPORTS_FILE_PATH = path.join(process.cwd(), 'reports.json');
+
+// --- Funções Exportadas ---
 
 /**
- * Lê e desserializa os relatórios do arquivo reports.json.
- * Se o arquivo não existir, retorna um array vazio.
+ * Lê e desserializa o arquivo reports.json.
+ * Retorna uma lista vazia se o arquivo não existir.
  */
 export async function readReports(): Promise<Report[]> {
   try {
-    const data = await fs.readFile(REPORTS_FILE_PATH, 'utf-8');
-    // Desserializa a string JSON para um objeto JavaScript
-    return JSON.parse(data) as Report[];
+    const fileContent = await fs.readFile(REPORTS_FILE_PATH, 'utf-8');
+    return JSON.parse(fileContent);
   } catch (error: any) {
     if (error.code === 'ENOENT') {
-      return [];
+      return []; // Arquivo não existe, o que é normal na primeira vez
     }
-    throw error;
+    throw error; // Outros erros de leitura
   }
 }
 
 /**
- * Serializa a lista de relatórios para JSON e a salva no arquivo.
- * @param reports - O array completo de relatórios a ser salvo.
+ * Serializa e salva a lista completa de relatórios no arquivo reports.json.
  */
 export async function writeReports(reports: Report[]): Promise<void> {
-  // Serializa o objeto JavaScript para uma string JSON formatada
-  const data = JSON.stringify(reports, null, 2);
-  await fs.writeFile(REPORTS_FILE_PATH, data, 'utf-8');
+  await fs.writeFile(REPORTS_FILE_PATH, JSON.stringify(reports, null, 2));
 }
+
+/**
+ * Atualiza o status de um relatório específico no arquivo JSON.
+ */
+export async function updateReportStatus(
+  reportId: string,
+  status: Report['status'],
+  statusMessage: string,
+  reportContent: string | null = null
+) {
+  const allReports = await readReports();
+  const reportIndex = allReports.findIndex(r => r.id === reportId);
+  
+  if (reportIndex !== -1) {
+    allReports[reportIndex].status = status;
+    allReports[reportIndex].statusMessage = statusMessage;
+    
+    if (status === 'completed' && reportContent) {
+      allReports[reportIndex].reportContent = reportContent;
+      allReports[reportIndex].analyzedAt = new Date().toISOString();
+    } else if (status === 'failed') {
+        allReports[reportIndex].reportContent = `{"error": "${statusMessage}"}`;
+    }
+
+    await writeReports(allReports);
+  }
+}
+
