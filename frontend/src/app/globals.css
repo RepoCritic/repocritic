@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@tailwind components;
+@tailwind utilities;
 
 :root {
   --background: #ffffff;
@@ -24,3 +26,9 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.prose h1 { @apply text-3xl font-bold mt-4 mb-2; }
+.prose h2 { @apply text-2xl font-semibold mt-3 mb-1; }
+.prose p  { @apply leading-7 mb-3; }
+.prose ul { @apply list-disc pl-6 my-3; /* bolinhas, espaçamento à esquerda e margem vertical */}
+.prose li { @apply mb-1 leading-6; /* leve espaçamento entre os itens e boa legibilidade */}
